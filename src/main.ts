@@ -69,7 +69,7 @@ const chain = defineChain({
 });
 
 /** Serialize public RPC calls (pattern from the Ammora examples) so SDK Promise.all reads stay under rate limits. */
-const pacedHttp = (url: string, intervalMs = 90): Transport => {
+const pacedHttp = (url: string, intervalMs = 35): Transport => {
   let tail: Promise<unknown> = Promise.resolve();
   let nextStart = 0;
   return (parameters) => {
@@ -509,6 +509,7 @@ async function quoteTrade() {
       includedAmountIn: amountIn, baseForQuote, allowPartialFill: fill.allowPartialFill, slippageBps,
       recipient: account ?? DEAD, deadline: head.timestamp + 20n * 60n,
     });
+    if (plan.quote.minimumAmountOut === 0n) throw new Error("Amount too small: the minimum output rounds to zero. Increase the amount.");
     const inSym = baseForQuote ? symbol : "WETH";
     const outSym = baseForQuote ? "WETH" : symbol;
     const outDec = baseForQuote ? 18 : decimals;
@@ -658,7 +659,9 @@ const parseMeta = (uri: string): { name?: string; symbol?: string } => {
 };
 
 let exploreLoaded = false;
+let exploreGen = 0;
 async function loadExplore() {
+  const gen = ++exploreGen;
   const list = $("e-list");
   list.innerHTML = `<div class="muted">Scanning LaunchCreated events…</div>`;
   try {
@@ -687,6 +690,7 @@ async function loadExplore() {
       row.appendChild(b);
       list.appendChild(row);
       const cell = row.children[2] as HTMLElement;
+      if (gen !== exploreGen) { cell.innerHTML = `<span class="muted">paused</span>`; continue; }
       try {
         const sdk = new AmmoraV4LaunchCurveClient(client, l.args.curve, core);
         const blk = await client.getBlockNumber();
@@ -728,6 +732,7 @@ async function wrap(dir: "wrap" | "unwrap") {
 /* Wiring                                                              */
 /* ------------------------------------------------------------------ */
 function showTab(name: string) {
+  if (name !== "explore") { exploreGen++; exploreLoaded = false; }
   document.querySelectorAll<HTMLButtonElement>(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
   document.querySelectorAll<HTMLElement>(".tabpane").forEach((p) => p.classList.toggle("hidden", p.id !== `tab-${name}`));
   if (name === "explore" && !exploreLoaded) void loadExplore();
@@ -752,3 +757,4 @@ const qCurve = params.get("curve");
 if (qCurve && isAddress(qCurve, { strict: false })) { $<HTMLInputElement>("t-curve").value = qCurve; showTab("trade"); void loadCurve(); }
 
 void (async () => { await loadStatus(); await loadConfig(); })();
+setInterval(() => { if (!document.hidden) void loadStatus(); }, 30_000);
