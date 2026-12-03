@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ammora Launchpad · GIWA Sepolia</title>
+  <meta name="description" content="Launch a token on the Ammora launch curve and trade it, on GIWA Sepolia. Built with @ammora-protocol/sdk." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23111'/><path d='M8 23 L16 8 L24 23' stroke='%23c6f36b' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo">▲</span>
+      <div>
+        <div class="title">Ammora Launchpad</div>
+        <div class="sub">Launch curve (ALC) · GIWA Sepolia testnet</div>
+      </div>
+    </div>
+    <div class="top-right">
+      <div id="net" class="pill">Connecting to GIWA Sepolia…</div>
+      <button id="connect" class="btn primary">Connect wallet</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card" id="status-card">
+      <div class="card-h">
+        <h2>Live protocol state</h2>
+        <button id="refresh-status" class="btn ghost sm">Refresh</button>
+      </div>
+      <div id="status" class="grid4"><div class="muted">Reading chain…</div></div>
+    </section>
+
+    <nav class="tabs">
+      <button data-tab="launch" class="tab active">Launch</button>
+      <button data-tab="trade" class="tab">Trade on curve</button>
+      <button data-tab="swap" class="tab">Swap</button>
+      <button data-tab="explore" class="tab">Recent launches</button>
+    </nav>
+
+    <section class="card tabpane" id="tab-launch">
+      <h2>Launch a token on the Ammora launch curve</h2>
+      <p class="muted">Pick a reviewed launch Config, describe your token, preview and preflight it, then sign the creation in your own wallet. Nothing is sent until you confirm.</p>
+      <div class="form">
+        <label>Launch Config ID
+          <div class="row"><input id="l-config" type="number" min="1" value="67" /><button id="l-load-config" class="btn ghost sm">Load Config</button></div>
+        </label>
+        <div id="l-config-info" class="info muted">Loading Config…</div>
+        <label>Token name <input id="l-name" maxlength="32" placeholder="Builder Coin" /></label>
+        <label>Symbol <input id="l-symbol" maxlength="10" placeholder="BLDR" /></label>
+        <label>Description <textarea id="l-desc" rows="2" maxlength="280" placeholder="What is this token for?"></textarea></label>
+        <label>Image URL (optional) <input id="l-image" placeholder="https://… or ipfs://…" /></label>
+      </div>
+      <div class="actions">
+        <button id="l-preview" class="btn">1 · Preview &amp; preflight</button>
+        <button id="l-send" class="btn primary" disabled>2 · Launch (sign in wallet)</button>
+      </div>
+      <div id="l-out" class="out"></div>
+    </section>
+
+    <section class="card tabpane hidden" id="tab-trade">
+      <h2>Buy or sell on a launch curve</h2>
+      <p class="muted">Quotes, approvals and preflight come from the SDK's connected <code>AmmoraV4LaunchCurveClient</code>. Buys pay in WETH; wrap ETH first if needed.</p>
+      <div class="form">
+        <label>Curve address
+          <div class="row"><input id="t-curve" placeholder="0x… curve" /><button id="t-load" class="btn ghost sm">Load</button></div>
+        </label>
+      </div>
+      <div id="t-state" class="info"></div>
+      <div class="form inline">
+        <div class="seg">
+          <button id="t-buy" class="segbtn active">Buy</button>
+          <button id="t-sell" class="segbtn">Sell</button>
+        </div>
+        <label>Amount <span id="t-unit" class="muted">WETH</span><input id="t-amount" value="0.001" /></label>
+        <label>Slippage (bps)<input id="t-slip" type="number" value="100" min="0" max="1000" /></label>
+      </div>
+      <div class="actions"><button id="t-quote" class="btn">Get quote &amp; plan</button></div>
+      <div id="t-out" class="out"></div>
+    </section>
+
+    <section class="card tabpane hidden" id="tab-swap">
+      <h2>Swap through the SDK swap client</h2>
+      <p class="muted">Uses <code>AmmoraSwapClient.prepareExactIn</code> on any reviewed Ammora market: a launch curve (<code>dbc</code>) or a graduated pool (<code>concentrated</code>, <code>compounding</code>, <code>almm</code>).</p>
+      <div class="form">
+        <label>Market model
+          <select id="s-model">
+            <option value="dbc">Launch curve (dbc)</option>
+            <option value="concentrated">Concentrated pool</option>
+            <option value="compounding">Compounding pool</option>
+            <option value="almm">ALMM bin pool</option>
+          </select>
+        </label>
+        <label>Pool / curve address <input id="s-pool" placeholder="0x…" /></label>
+        <label>Token in <input id="s-tokenin" placeholder="0x… (WETH by default)" /></label>
+        <label>Amount in <input id="s-amount" value="0.001" /></label>
+        <label>Slippage (bps)<input id="s-slip" type="number" value="100" min="0" max="1000" /></label>
+      </div>
+      <div class="actions"><button id="s-quote" class="btn">Prepare swap</button></div>
+      <div id="s-out" class="out"></div>
+    </section>
+
+    <section class="card tabpane hidden" id="tab-explore">
+      <div class="card-h">
+        <h2>Recent launches on the Ammora V4 factory</h2>
+        <button id="e-refresh" class="btn ghost sm">Refresh</button>
+      </div>
+      <p class="muted">Read from <code>LaunchCreated</code> events and each curve's live state. Click one to trade it.</p>
+      <div id="e-list" class="list"><div class="muted">Open this tab to load.</div></div>
+    </section>
+
+    <section class="card">
+      <h2>Wrap / unwrap ETH</h2>
+      <p class="muted">Launch curves on GIWA Sepolia are quoted in WETH (<code>0x4200…0006</code>). Get test ETH from <a href="https://faucet.giwa.io" target="_blank" rel="noopener">faucet.giwa.io</a>.</p>
+      <div id="w-bal" class="info muted">Connect a wallet to see balances.</div>
+      <div class="form inline">
+        <label>Amount (ETH)<input id="w-amount" value="0.002" /></label>
+        <div class="actions">
+          <button id="w-wrap" class="btn">Wrap ETH → WETH</button>
+          <button id="w-unwrap" class="btn ghost">Unwrap WETH → ETH</button>
+        </div>
+      </div>
+      <div id="w-out" class="out"></div>
+    </section>
+
+    <div id="log" class="log"></div>
+  </main>
+
+  <footer>
+    <div><strong>Ammora SDK on GIWA Sepolia</strong> · built with <a href="https://www.npmjs.com/package/@ammora-protocol/sdk" target="_blank" rel="noopener">@ammora-protocol/sdk 0.3.9</a> · <a href="https://docs.ammora.org" target="_blank" rel="noopener">docs</a> · <a href="https://github.com/kashyapjii/ammora-launchpad" target="_blank" rel="noopener">source</a></div>
+    <div class="muted">Testnet only. Your wallet signs every transaction; this page holds no keys and never sends on its own. Beta software, unaudited: no real funds.</div>
+  </footer>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

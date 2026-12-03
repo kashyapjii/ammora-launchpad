@@ -1,0 +1,21 @@
+{
+  "name": "ammora-launchpad",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Launch and trade tokens on the Ammora launch curve (ALC) on GIWA Sepolia, built with @ammora-protocol/sdk.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@ammora-protocol/sdk": "0.3.9",
+    "viem": "2.58.8"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vite": "8.4.1"
+  },
+  "license": "MIT"
+}
